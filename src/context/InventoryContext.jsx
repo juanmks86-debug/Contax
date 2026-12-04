@@ -172,11 +172,9 @@ export const InventoryProvider = ({ children }) => {
 
   const updateConfig = (newConfig) => {
     // Acepta actualizaciones parciales sin borrar preferencias existentes.
-    setConfig((current) => {
-      const mergedConfig = { ...DEFAULT_CONFIG, ...current, ...newConfig };
-      localStorage.setItem('contax_config', JSON.stringify(mergedConfig));
-      return mergedConfig;
-    });
+    const mergedConfig = { ...DEFAULT_CONFIG, ...config, ...newConfig };
+    setConfig(mergedConfig);
+    localStorage.setItem('contax_config', JSON.stringify(mergedConfig));
   };
 
   const loadDemoData = async () => {
