@@ -57,8 +57,8 @@ export default function Login({ onLogin }) {
           {error && <p role="alert" style={{color:'var(--red-text)',fontSize:13,marginBottom:12}}>{error}</p>}
           <button className="btn btn-primary" type="submit" disabled={busy} style={{width:'100%',marginTop:8}}>{busy ? 'Procesando...' : registering ? 'Crear cuenta y continuar' : 'Iniciar sesión'}</button>
         </form>
-        {hasLocalAccount() && <button type="button" className="btn" onClick={() => {setRegistering(v => !v);setError('');}} style={{width:'100%',marginTop:12}}>
-          {registering ? 'Ya tengo una cuenta · Iniciar sesión' : 'Crear cuenta local'}
+        {hasLocalAccount() && !registering && <button type="button" className="btn" onClick={() => {setRegistering(true);setError('');}} style={{width:'100%',marginTop:12}}>
+          Volver al registro
         </button>}
         <p style={{fontSize:11,color:'var(--text-secondary)',lineHeight:1.5,marginTop:16}}>
           <LockKeyhole size={12} style={{verticalAlign:'middle'}} /> Cuenta local protegida con contraseña cifrada mediante derivación criptográfica. No se sincroniza con otros dispositivos ni reemplaza un sistema de autenticación en servidor.
