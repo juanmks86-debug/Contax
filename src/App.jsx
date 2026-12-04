@@ -98,7 +98,7 @@ export default function App() {
           />
         );
       case 'config':
-        return <Config />;
+        return <Config onExit={handleLocalExit} />;
       default:
         return <Dashboard setActiveTab={setActiveTab} />;
     }
@@ -159,7 +159,6 @@ export default function App() {
         setActiveTab={setActiveTab} 
         mobileOpen={mobileOpen} 
         setMobileOpen={setMobileOpen}
-        onExit={handleLocalExit}
       />
       
       {/* Main body wrapper */}
