@@ -106,7 +106,8 @@ export default function Config({ onExit }) {
       pinAnswer: pinAnswer.trim()
     });
     setPinStep(null);
-    alert('PIN activado con éxito.');
+    alert('PIN activado con éxito. Volverás a la pantalla de acceso.');
+    if (onExit) onExit();
   };
 
   const handleDisablePin = () => {
@@ -322,18 +323,21 @@ export default function Config({ onExit }) {
             <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginTop: '14px' }}>
               <div className="pin-status-badge">PIN activado</div>
               <button className="btn" style={{ width: '100%' }} onClick={startPinSetup}>Cambiar PIN</button>
-              <button type="button" className="btn btn-danger" style={{ width: '100%' }} onClick={onExit}>
-                <Lock size={16} />
-                Bloquear y salir
-              </button>
               <button className="btn" style={{ width: '100%' }} onClick={handleDisablePin}>Desactivar PIN</button>
             </div>
           ) : (
-            <button className="btn btn-primary" style={{ width: '100%', marginTop: '14px' }} onClick={startPinSetup}>
-              <Lock size={16} />
-              Activar PIN
-            </button>
+            <div style={{ marginTop: '14px' }}>
+              <p className="config-card-desc">Para cerrar sesión y volver a esta pantalla de acceso, primero necesitás crear un PIN de 4 números.</p>
+              <button className="btn btn-primary" style={{ width: '100%' }} onClick={startPinSetup}>
+                <Lock size={16} />
+                Configurar PIN para cerrar sesión
+              </button>
+            </div>
           )}
+          <button type="button" className="btn btn-danger" style={{ width: '100%', marginTop: '12px' }} onClick={config.pinEnabled ? onExit : startPinSetup}>
+            <Lock size={16} />
+            Cerrar sesión
+          </button>
         </div>
 
         {/* CUSTOM PRODUCT FIELDS SECTION */}
