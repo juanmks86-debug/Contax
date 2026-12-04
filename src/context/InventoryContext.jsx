@@ -43,7 +43,6 @@ export const InventoryProvider = ({ children }) => {
         if (storedConfig) {
           setConfig({ ...DEFAULT_CONFIG, ...JSON.parse(storedConfig) });
         }
-
       } catch (e) {
         console.error('Error al cargar IndexedDB:', e);
       } finally {
@@ -147,22 +146,15 @@ export const InventoryProvider = ({ children }) => {
   const confirmarVenta = async (prodId, qty) => {
     const quantity = Number(qty);
     if (!Number.isFinite(quantity) || quantity <= 0) return false;
-
     try {
-      // Stock y registro de venta se confirman juntos en IndexedDB.
       const result = await dbConfirmSale(prodId, quantity);
       if (!result) return false;
-
-      setProds((current) => current.map((p) =>
-        p.id === prodId ? result.updatedProd : p
-      ));
+      setProds((current) => current.map((p) => p.id === prodId ? result.updatedProd : p));
       setVentas((current) => [...current, result.newSale]);
-
       if (result.updatedProd.qty <= result.updatedProd.minQty) {
-        const cat = cats.find((c) => c.id === result.updatedProd.catId);
+        const cat = cats.find((item) => item.id === result.updatedProd.catId);
         triggerNotification(result.updatedProd, cat);
       }
-
       return true;
     } catch (error) {
       console.error('Error al confirmar la venta:', error);
@@ -171,7 +163,6 @@ export const InventoryProvider = ({ children }) => {
   };
 
   const updateConfig = (newConfig) => {
-    // Acepta actualizaciones parciales sin borrar preferencias existentes.
     const mergedConfig = { ...DEFAULT_CONFIG, ...config, ...newConfig };
     setConfig(mergedConfig);
     localStorage.setItem('contax_config', JSON.stringify(mergedConfig));
@@ -188,102 +179,7 @@ export const InventoryProvider = ({ children }) => {
       const newConfig = {
         ...DEFAULT_CONFIG,
         businessName: 'MiniMarket Demo',
-        currency: '
-      updateConfig(newConfig);
-    } catch (e) {
-      console.error('Error loading demo data:', e);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const clearAllData = async () => {
-    setLoading(true);
-    try {
-      await dbClearAll();
-      setCats([]);
-      setProds([]);
-      setVentas([]);
-      setConfig(DEFAULT_CONFIG);
-      localStorage.removeItem('contax_config');
-    } catch (e) {
-      console.error('Error clearing data:', e);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  // Backup & Restore
-  const exportJSON = () => {
-    const dataStr = JSON.stringify({
-      version: '1.0.0',
-      cats,
-      prods,
-      ventas,
-      config
-    }, null, 2);
-    
-    const blob = new Blob([dataStr], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `contax_backup_${new Date().toISOString().split('T')[0]}.json`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
-  };
-
-  const importJSON = async (file) => {
-    return new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = async (e) => {
-        try {
-          const data = JSON.parse(e.target.result);
-          if (data.cats && data.prods && data.ventas) {
-            await syncCats(data.cats);
-            await syncProds(data.prods);
-            await syncVentas(data.ventas);
-            if (data.config) {
-              updateConfig(data.config);
-            }
-            resolve(true);
-          } else {
-            reject(new Error('Formato de copia de seguridad inválido.'));
-          }
-        } catch (err) {
-          reject(err);
-        }
-      };
-      reader.onerror = () => reject(new Error('Error al leer el archivo.'));
-      reader.readAsText(file);
-    });
-  };
-
-  return (
-    <InventoryContext.Provider value={{
-      cats,
-      prods,
-      ventas,
-      config,
-      isOnline,
-      loading,
-      saveSector,
-      delSector,
-      saveProd,
-      delProd,
-      confirmarVenta,
-      updateConfig,
-      loadDemoData,
-      clearAllData,
-      exportJSON,
-      importJSON
-    }}>
-      {children}
-    </InventoryContext.Provider>
-  );
-};
-,
+        currency: '$',
         logo: '🏪',
         businessType: 'supermercadito'
       };
