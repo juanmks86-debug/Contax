@@ -8,7 +8,6 @@ import {
   FolderKanban, 
   Package, 
   Settings,
-  LogOut,
   X 
 } from 'lucide-react';
 
@@ -22,7 +21,7 @@ const MENU_ITEMS = [
   { id: 'config', label: 'Configuración', icon: Settings }
 ];
 
-export default function Sidebar({ activeTab, setActiveTab, mobileOpen, setMobileOpen, onExit }) {
+export default function Sidebar({ activeTab, setActiveTab, mobileOpen, setMobileOpen }) {
   const { config } = useContext(InventoryContext);
 
   const handleNav = (tabId) => {
@@ -68,10 +67,6 @@ export default function Sidebar({ activeTab, setActiveTab, mobileOpen, setMobile
         </nav>
         
         <div className="sidebar-footer">
-          <button type="button" className="sidebar-exit-btn" onClick={onExit}>
-            <LogOut size={17} />
-            <span>Bloquear y salir</span>
-          </button>
           <div className="version-tag">Contax React PWA v2.0</div>
         </div>
       </aside>
@@ -171,29 +166,6 @@ export default function Sidebar({ activeTab, setActiveTab, mobileOpen, setMobile
           padding: 16px;
           border-top: 1px solid var(--border);
           text-align: center;
-        }
-
-        .sidebar-exit-btn {
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          gap: 9px;
-          width: 100%;
-          min-height: 42px;
-          margin-bottom: 12px;
-          padding: 9px 12px;
-          border: 1px solid var(--border);
-          border-radius: var(--radius-md);
-          background: transparent;
-          color: var(--red-text, var(--red));
-          font-size: 13px;
-          font-weight: 700;
-          cursor: pointer;
-          transition: background var(--transition-fast);
-        }
-
-        .sidebar-exit-btn:hover {
-          background: rgba(239, 68, 68, 0.08);
         }
 
         .version-tag {
