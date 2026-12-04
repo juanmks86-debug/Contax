@@ -1,6 +1,7 @@
 import React, { useState, useContext } from 'react';
 import { InventoryContext } from './context/InventoryContext';
-import Onboarding from './components/Onboarding';
+import Login from './components/Login';
+import { getLocalSession, logoutLocalSession } from './utils/localAuth';
 import PinLock from './components/PinLock';
 import Sidebar from './components/Sidebar';
 import Header from './components/Header';
@@ -22,15 +23,12 @@ export default function App() {
   const [activeTab, setActiveTab] = useState('inicio');
   const [mobileOpen, setMobileOpen] = useState(false);
   const [unlocked, setUnlocked] = useState(false);
+  const [session, setSession] = useState(() => getLocalSession());
 
   const handleLocalExit = () => {
-    if (!config.pinEnabled) {
-      alert('Primero configurá un PIN de 4 números para poder volver a la pantalla de acceso.');
-      setActiveTab('config');
-      setMobileOpen(false);
-      return;
-    }
-    if (window.confirm('¿Querés cerrar sesión y volver a la pantalla de acceso? Tus productos y ventas permanecerán guardados.')) {
+    if (window.confirm('¿Querés bloquear y salir de Contax? Tus productos, ventas y configuración permanecerán guardados en este dispositivo.')) {
+      logoutLocalSession();
+      setSession(null);
       setUnlocked(false);
       setActiveTab('inicio');
       setMobileOpen(false);
@@ -143,8 +141,8 @@ export default function App() {
     );
   }
 
-  if (!config.businessType) {
-    return <Onboarding />;
+  if (!session) {
+    return <Login onLogin={setSession} />;
   }
 
   if (config.pinEnabled && !unlocked) {
