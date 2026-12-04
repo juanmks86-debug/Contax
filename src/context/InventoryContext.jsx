@@ -1,5 +1,5 @@
 import React, { createContext, useState, useEffect } from 'react';
-import { dbGetAll, dbPut, dbClearAll } from '../utils/db';
+import { dbGetAll, dbPut, dbClearAll, dbConfirmSale } from '../utils/db';
 import { DEMO_SECTORES, DEMO_PRODUCTOS, getDemoVentas } from '../utils/demoData';
 
 export const InventoryContext = createContext();
@@ -42,11 +42,6 @@ export const InventoryProvider = ({ children }) => {
         const storedConfig = localStorage.getItem('contax_config');
         if (storedConfig) {
           setConfig({ ...DEFAULT_CONFIG, ...JSON.parse(storedConfig) });
-        }
-
-        // Request browser notifications permission
-        if ('Notification' in window && Notification.permission === 'default') {
-          Notification.requestPermission();
         }
       } catch (e) {
         console.error('Error al cargar IndexedDB:', e);
@@ -149,52 +144,28 @@ export const InventoryProvider = ({ children }) => {
   };
 
   const confirmarVenta = async (prodId, qty) => {
-    const prodIndex = prods.findIndex(p => p.id === prodId);
-    if (prodIndex === -1) return false;
-
-    const prod = prods[prodIndex];
-    if (prod.qty < qty) return false;
-
-    // Deduct stock
-    const updatedProd = { ...prod, qty: parseFloat((prod.qty - qty).toFixed(2)) };
-    const newProds = prods.map(p => p.id === prodId ? updatedProd : p);
-    await syncProds(newProds);
-
-    // Get prices
-    const sale = prod.saleManual > 0 ? prod.saleManual : prod.cost * (1 + prod.margin / 100);
-    const profit = sale - prod.cost;
-
-    // Create sale record
-    const newSale = {
-      id: 'sale-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 4),
-      prodId: prod.id,
-      prodName: prod.name,
-      prodSku: prod.sku || '',
-      catId: prod.catId,
-      qty: qty,
-      unit: prod.unit || 'uds',
-      saleUnit: sale,
-      profitUnit: profit,
-      total: parseFloat((sale * qty).toFixed(2)),
-      totalProfit: parseFloat((profit * qty).toFixed(2)),
-      fecha: Date.now()
-    };
-
-    const newVentas = [...ventas, newSale];
-    await syncVentas(newVentas);
-
-    // Check if it goes below minimum stock
-    if (updatedProd.qty <= updatedProd.minQty) {
-      const cat = cats.find(c => c.id === prod.catId);
-      triggerNotification(updatedProd, cat);
+    const quantity = Number(qty);
+    if (!Number.isFinite(quantity) || quantity <= 0) return false;
+    try {
+      const result = await dbConfirmSale(prodId, quantity);
+      if (!result) return false;
+      setProds((current) => current.map((p) => p.id === prodId ? result.updatedProd : p));
+      setVentas((current) => [...current, result.newSale]);
+      if (result.updatedProd.qty <= result.updatedProd.minQty) {
+        const cat = cats.find((item) => item.id === result.updatedProd.catId);
+        triggerNotification(result.updatedProd, cat);
+      }
+      return true;
+    } catch (error) {
+      console.error('Error al confirmar la venta:', error);
+      return false;
     }
-
-    return true;
   };
 
   const updateConfig = (newConfig) => {
-    setConfig(newConfig);
-    localStorage.setItem('contax_config', JSON.stringify(newConfig));
+    const mergedConfig = { ...DEFAULT_CONFIG, ...config, ...newConfig };
+    setConfig(mergedConfig);
+    localStorage.setItem('contax_config', JSON.stringify(mergedConfig));
   };
 
   const loadDemoData = async () => {
@@ -206,9 +177,11 @@ export const InventoryProvider = ({ children }) => {
       await syncVentas(demoVentas);
       
       const newConfig = {
+        ...DEFAULT_CONFIG,
         businessName: 'MiniMarket Demo',
         currency: '$',
-        logo: '🏪'
+        logo: '🏪',
+        businessType: 'supermercadito'
       };
       updateConfig(newConfig);
     } catch (e) {

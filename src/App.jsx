@@ -23,6 +23,20 @@ export default function App() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [unlocked, setUnlocked] = useState(false);
 
+  const handleLocalExit = () => {
+    if (!config.pinEnabled) {
+      alert('Para salir y bloquear el acceso, primero activá un PIN en Configuración > Seguridad.');
+      setActiveTab('config');
+      setMobileOpen(false);
+      return;
+    }
+    if (window.confirm('¿Querés bloquear Contax y salir del panel? Tus productos y ventas permanecerán guardados.')) {
+      setUnlocked(false);
+      setActiveTab('inicio');
+      setMobileOpen(false);
+    }
+  };
+
   // Modal states
   const [sectorModalOpen, setSectorModalOpen] = useState(false);
   const [selectedSectorId, setSelectedSectorId] = useState(null);
@@ -84,7 +98,7 @@ export default function App() {
           />
         );
       case 'config':
-        return <Config />;
+        return <Config onExit={handleLocalExit} />;
       default:
         return <Dashboard setActiveTab={setActiveTab} />;
     }

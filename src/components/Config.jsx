@@ -3,7 +3,7 @@ import { InventoryContext } from '../context/InventoryContext';
 import { RUBROS } from '../utils/businessTypes';
 import { Settings, ShieldAlert, Database, FileUp, FileDown, RefreshCw, Trash2, Heart, Tag, Plus, X, Lock, Sun, Moon, Monitor } from 'lucide-react';
 
-export default function Config() {
+export default function Config({ onExit }) {
   const { 
     config, 
     updateConfig, 
@@ -322,7 +322,11 @@ export default function Config() {
             <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginTop: '14px' }}>
               <div className="pin-status-badge">PIN activado</div>
               <button className="btn" style={{ width: '100%' }} onClick={startPinSetup}>Cambiar PIN</button>
-              <button className="btn btn-danger" style={{ width: '100%' }} onClick={handleDisablePin}>Desactivar PIN</button>
+              <button type="button" className="btn btn-danger" style={{ width: '100%' }} onClick={onExit}>
+                <Lock size={16} />
+                Bloquear y salir
+              </button>
+              <button className="btn" style={{ width: '100%' }} onClick={handleDisablePin}>Desactivar PIN</button>
             </div>
           ) : (
             <button className="btn btn-primary" style={{ width: '100%', marginTop: '14px' }} onClick={startPinSetup}>
