@@ -12,10 +12,5 @@ ReactDOM.createRoot(document.getElementById('root')).render(
   </React.StrictMode>
 );
 
-if ('serviceWorker' in navigator) {
-  window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js').catch((err) => {
-      console.error('No se pudo registrar el service worker:', err);
-    });
-  });
-}
+// vite-plugin-pwa registra y actualiza automáticamente el Service Worker.
+// No registrar manualmente /sw.js: ese archivo pertenecía a la caché antigua.
