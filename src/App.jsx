@@ -25,12 +25,12 @@ export default function App() {
 
   const handleLocalExit = () => {
     if (!config.pinEnabled) {
-      alert('Para salir y bloquear el acceso, primero activá un PIN en Configuración > Seguridad.');
+      alert('Primero configurá un PIN de 4 números para poder volver a la pantalla de acceso.');
       setActiveTab('config');
       setMobileOpen(false);
       return;
     }
-    if (window.confirm('¿Querés bloquear Contax y salir del panel? Tus productos y ventas permanecerán guardados.')) {
+    if (window.confirm('¿Querés cerrar sesión y volver a la pantalla de acceso? Tus productos y ventas permanecerán guardados.')) {
       setUnlocked(false);
       setActiveTab('inicio');
       setMobileOpen(false);
