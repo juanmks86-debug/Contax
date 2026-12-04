@@ -1,5 +1,5 @@
 import React, { createContext, useState, useEffect } from 'react';
-import { dbGetAll, dbPut, dbClearAll } from '../utils/db';
+import { dbGetAll, dbPut, dbClearAll, dbConfirmSale } from '../utils/db';
 import { DEMO_SECTORES, DEMO_PRODUCTOS, getDemoVentas } from '../utils/demoData';
 
 export const InventoryContext = createContext();
@@ -44,10 +44,6 @@ export const InventoryProvider = ({ children }) => {
           setConfig({ ...DEFAULT_CONFIG, ...JSON.parse(storedConfig) });
         }
 
-        // Request browser notifications permission
-        if ('Notification' in window && Notification.permission === 'default') {
-          Notification.requestPermission();
-        }
       } catch (e) {
         console.error('Error al cargar IndexedDB:', e);
       } finally {
@@ -149,52 +145,38 @@ export const InventoryProvider = ({ children }) => {
   };
 
   const confirmarVenta = async (prodId, qty) => {
-    const prodIndex = prods.findIndex(p => p.id === prodId);
-    if (prodIndex === -1) return false;
+    const quantity = Number(qty);
+    if (!Number.isFinite(quantity) || quantity <= 0) return false;
 
-    const prod = prods[prodIndex];
-    if (prod.qty < qty) return false;
+    try {
+      // Stock y registro de venta se confirman juntos en IndexedDB.
+      const result = await dbConfirmSale(prodId, quantity);
+      if (!result) return false;
 
-    // Deduct stock
-    const updatedProd = { ...prod, qty: parseFloat((prod.qty - qty).toFixed(2)) };
-    const newProds = prods.map(p => p.id === prodId ? updatedProd : p);
-    await syncProds(newProds);
+      setProds((current) => current.map((p) =>
+        p.id === prodId ? result.updatedProd : p
+      ));
+      setVentas((current) => [...current, result.newSale]);
 
-    // Get prices
-    const sale = prod.saleManual > 0 ? prod.saleManual : prod.cost * (1 + prod.margin / 100);
-    const profit = sale - prod.cost;
+      if (result.updatedProd.qty <= result.updatedProd.minQty) {
+        const cat = cats.find((c) => c.id === result.updatedProd.catId);
+        triggerNotification(result.updatedProd, cat);
+      }
 
-    // Create sale record
-    const newSale = {
-      id: 'sale-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 4),
-      prodId: prod.id,
-      prodName: prod.name,
-      prodSku: prod.sku || '',
-      catId: prod.catId,
-      qty: qty,
-      unit: prod.unit || 'uds',
-      saleUnit: sale,
-      profitUnit: profit,
-      total: parseFloat((sale * qty).toFixed(2)),
-      totalProfit: parseFloat((profit * qty).toFixed(2)),
-      fecha: Date.now()
-    };
-
-    const newVentas = [...ventas, newSale];
-    await syncVentas(newVentas);
-
-    // Check if it goes below minimum stock
-    if (updatedProd.qty <= updatedProd.minQty) {
-      const cat = cats.find(c => c.id === prod.catId);
-      triggerNotification(updatedProd, cat);
+      return true;
+    } catch (error) {
+      console.error('Error al confirmar la venta:', error);
+      return false;
     }
-
-    return true;
   };
 
   const updateConfig = (newConfig) => {
-    setConfig(newConfig);
-    localStorage.setItem('contax_config', JSON.stringify(newConfig));
+    // Acepta actualizaciones parciales sin borrar preferencias existentes.
+    setConfig((current) => {
+      const mergedConfig = { ...DEFAULT_CONFIG, ...current, ...newConfig };
+      localStorage.setItem('contax_config', JSON.stringify(mergedConfig));
+      return mergedConfig;
+    });
   };
 
   const loadDemoData = async () => {
@@ -206,9 +188,106 @@ export const InventoryProvider = ({ children }) => {
       await syncVentas(demoVentas);
       
       const newConfig = {
+        ...DEFAULT_CONFIG,
         businessName: 'MiniMarket Demo',
-        currency: '$',
-        logo: '🏪'
+        currency: '
+      updateConfig(newConfig);
+    } catch (e) {
+      console.error('Error loading demo data:', e);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const clearAllData = async () => {
+    setLoading(true);
+    try {
+      await dbClearAll();
+      setCats([]);
+      setProds([]);
+      setVentas([]);
+      setConfig(DEFAULT_CONFIG);
+      localStorage.removeItem('contax_config');
+    } catch (e) {
+      console.error('Error clearing data:', e);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Backup & Restore
+  const exportJSON = () => {
+    const dataStr = JSON.stringify({
+      version: '1.0.0',
+      cats,
+      prods,
+      ventas,
+      config
+    }, null, 2);
+    
+    const blob = new Blob([dataStr], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `contax_backup_${new Date().toISOString().split('T')[0]}.json`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  };
+
+  const importJSON = async (file) => {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = async (e) => {
+        try {
+          const data = JSON.parse(e.target.result);
+          if (data.cats && data.prods && data.ventas) {
+            await syncCats(data.cats);
+            await syncProds(data.prods);
+            await syncVentas(data.ventas);
+            if (data.config) {
+              updateConfig(data.config);
+            }
+            resolve(true);
+          } else {
+            reject(new Error('Formato de copia de seguridad inválido.'));
+          }
+        } catch (err) {
+          reject(err);
+        }
+      };
+      reader.onerror = () => reject(new Error('Error al leer el archivo.'));
+      reader.readAsText(file);
+    });
+  };
+
+  return (
+    <InventoryContext.Provider value={{
+      cats,
+      prods,
+      ventas,
+      config,
+      isOnline,
+      loading,
+      saveSector,
+      delSector,
+      saveProd,
+      delProd,
+      confirmarVenta,
+      updateConfig,
+      loadDemoData,
+      clearAllData,
+      exportJSON,
+      importJSON
+    }}>
+      {children}
+    </InventoryContext.Provider>
+  );
+};
+,
+        logo: '🏪',
+        businessType: 'supermercadito'
       };
       updateConfig(newConfig);
     } catch (e) {
