@@ -106,8 +106,7 @@ export default function Config({ onExit }) {
       pinAnswer: pinAnswer.trim()
     });
     setPinStep(null);
-    alert('PIN activado con éxito. Volverás a la pantalla de acceso.');
-    if (onExit) onExit();
+    alert('PIN activado con éxito. Es una protección adicional; tu sesión actual continúa abierta.');
   };
 
   const handleDisablePin = () => {
@@ -327,16 +326,16 @@ export default function Config({ onExit }) {
             </div>
           ) : (
             <div style={{ marginTop: '14px' }}>
-              <p className="config-card-desc">Para cerrar sesión y volver a esta pantalla de acceso, primero necesitás crear un PIN de 4 números.</p>
+              <p className="config-card-desc">Podés activar un PIN adicional si querés proteger el acceso en este dispositivo.</p>
               <button className="btn btn-primary" style={{ width: '100%' }} onClick={startPinSetup}>
                 <Lock size={16} />
-                Configurar PIN para cerrar sesión
+                Configurar PIN adicional
               </button>
             </div>
           )}
-          <button type="button" className="btn btn-danger" style={{ width: '100%', marginTop: '12px' }} onClick={config.pinEnabled ? onExit : startPinSetup}>
+          <button type="button" className="btn btn-danger" style={{ width: '100%', marginTop: '12px' }} onClick={onExit}>
             <Lock size={16} />
-            Cerrar sesión
+            Bloquear y salir
           </button>
         </div>
 
